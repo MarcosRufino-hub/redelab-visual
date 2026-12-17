@@ -43,7 +43,7 @@ Cloud NAT, Cloud DNS…). Formato: um módulo JS que exporta `export const licoe
 em `src/licoes/licoes.js`.
 
 ## Cenários que precisam funcionar no fim
-- `ping` PC-ADM1 → PC-ADM1 vizinho? Não: PC-ADM1 → 192.168.10.12 (mesma sub-rede, sem roteador)
+- `ping` PC-FIN1 → 192.168.20.12 (mesma sub-rede, não passa pelo roteador)
 - `ping` PC-ADM1 → 192.168.20.11 (outra sub-rede, passa pelo R1)
 - `ssh` PC-FIN1 → 192.168.30.10 (**bloqueado** pelo firewall)
 - `https` PC-FIN1 → web.escritorio.local (DNS local + roteamento, permitido)
