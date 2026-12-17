@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RedeLab Visual</title>
+</head>
+<body>
+  <!-- Ponto de partida. O OpenCode substitui este arquivo pela interface (src/ui/). -->
+  <h1>RedeLab Visual</h1>
+  <p>Esqueleto do projeto. A interface entra em <code>src/ui/</code>.</p>
+  <pre id="saida">carregando…</pre>
+  <script type="module">
+    import { simularFalso } from './src/contrato/passos-exemplo.js';
+    const topo = await (await fetch('./topologias/escritorio.json')).json();
+    const r = simularFalso(topo, { tipo: 'ping', origem: 'PC-ADM1', destino: '8.8.8.8' });
+    document.getElementById('saida').textContent =
+      `${topo.dispositivos.length} dispositivos, ${topo.links.length} links\n\n` +
+      r.passos.map(p => `${p.n}. [${p.dispositivo}] ${p.explicacao}`).join('\n');
+  </script>
+</body>
+</html>

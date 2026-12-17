@@ -1,0 +1,106 @@
+{
+  "nome": "Escritório pequeno",
+  "descricao": "3 setores (Administração, Financeiro, Servidores), 1 roteador com NAT e firewall, saída para a internet.",
+  "dispositivos": [
+    {
+      "id": "PC-ADM1", "tipo": "pc", "rotulo": "PC Administração 1",
+      "interfaces": [{ "nome": "eth0", "mac": "02:00:00:10:00:11", "ip": "192.168.10.11/24" }],
+      "gateway": "192.168.10.1", "dns": "192.168.30.53",
+      "pos": { "x": 80, "y": 80 }
+    },
+    {
+      "id": "PC-ADM2", "tipo": "pc", "rotulo": "PC Administração 2 (DHCP)",
+      "interfaces": [{ "nome": "eth0", "mac": "02:00:00:10:00:12", "ip": "dhcp" }],
+      "gateway": "dhcp", "dns": "dhcp",
+      "pos": { "x": 80, "y": 200 }
+    },
+    {
+      "id": "PC-FIN1", "tipo": "pc", "rotulo": "PC Financeiro 1",
+      "interfaces": [{ "nome": "eth0", "mac": "02:00:00:20:00:11", "ip": "192.168.20.11/24" }],
+      "gateway": "192.168.20.1", "dns": "192.168.30.53",
+      "pos": { "x": 80, "y": 360 }
+    },
+    {
+      "id": "PC-FIN2", "tipo": "pc", "rotulo": "PC Financeiro 2",
+      "interfaces": [{ "nome": "eth0", "mac": "02:00:00:20:00:12", "ip": "192.168.20.12/24" }],
+      "gateway": "192.168.20.1", "dns": "192.168.30.53",
+      "pos": { "x": 80, "y": 480 }
+    },
+    {
+      "id": "SRV-WEB", "tipo": "servidor", "rotulo": "Servidor web",
+      "interfaces": [{ "nome": "eth0", "mac": "02:00:00:30:00:10", "ip": "192.168.30.10/24" }],
+      "gateway": "192.168.30.1", "dns": "192.168.30.53",
+      "servicos": [{ "protocolo": "tcp", "porta": 443, "nome": "https" }, { "protocolo": "tcp", "porta": 22, "nome": "ssh" }],
+      "pos": { "x": 560, "y": 520 }
+    },
+    {
+      "id": "SRV-DNS", "tipo": "servidor", "rotulo": "DNS local",
+      "interfaces": [{ "nome": "eth0", "mac": "02:00:00:30:00:53", "ip": "192.168.30.53/24" }],
+      "gateway": "192.168.30.1", "dns": "192.168.30.53",
+      "servicos": [{ "protocolo": "udp", "porta": 53, "nome": "dns" }],
+      "dns_registros": { "web.escritorio.local": "192.168.30.10" },
+      "dns_encaminhador": "8.8.8.8",
+      "pos": { "x": 720, "y": 520 }
+    },
+    { "id": "SW-ADM", "tipo": "switch", "rotulo": "Switch Administração", "portas": 8, "pos": { "x": 260, "y": 140 } },
+    { "id": "SW-FIN", "tipo": "switch", "rotulo": "Switch Financeiro", "portas": 8, "pos": { "x": 260, "y": 420 } },
+    { "id": "SW-SRV", "tipo": "switch", "rotulo": "Switch Servidores", "portas": 8, "pos": { "x": 640, "y": 420 } },
+    {
+      "id": "R1", "tipo": "roteador", "rotulo": "Roteador / firewall",
+      "interfaces": [
+        { "nome": "eth0", "mac": "02:00:00:10:00:01", "ip": "192.168.10.1/24" },
+        { "nome": "eth1", "mac": "02:00:00:20:00:01", "ip": "192.168.20.1/24" },
+        { "nome": "eth2", "mac": "02:00:00:30:00:01", "ip": "192.168.30.1/24" },
+        { "nome": "wan0", "mac": "02:00:00:ff:00:02", "ip": "203.0.113.2/30" }
+      ],
+      "rotas": [
+        { "destino": "0.0.0.0/0", "via": "203.0.113.1", "interface": "wan0" }
+      ],
+      "dhcp": [
+        { "interface": "eth0", "faixa": "192.168.10.100-192.168.10.150", "gateway": "192.168.10.1", "dns": "192.168.30.53" }
+      ],
+      "nat": {
+        "internas": ["eth0", "eth1", "eth2"],
+        "externa": "wan0",
+        "encaminhamentos": [{ "protocolo": "tcp", "portaExterna": 443, "para": "192.168.30.10:443" }]
+      },
+      "firewall": {
+        "politicaPadrao": "permitir",
+        "regras": [
+          { "acao": "bloquear", "origem": "192.168.20.0/24", "destino": "192.168.30.0/24", "protocolo": "tcp", "porta": 22,
+            "motivo": "Financeiro não acessa SSH dos servidores" },
+          { "acao": "permitir", "origem": "0.0.0.0/0", "destino": "192.168.30.10/32", "protocolo": "tcp", "porta": 443, "entrada": "wan0",
+            "motivo": "Internet só entra no HTTPS do servidor web" },
+          { "acao": "bloquear", "origem": "0.0.0.0/0", "destino": "0.0.0.0/0", "entrada": "wan0", "novaConexao": true,
+            "motivo": "Bloqueia qualquer outra conexão nova vinda da internet" }
+        ]
+      },
+      "pos": { "x": 460, "y": 280 }
+    },
+    {
+      "id": "ISP", "tipo": "nuvem", "rotulo": "Internet (provedor)",
+      "interfaces": [{ "nome": "wan", "mac": "02:00:00:ff:00:01", "ip": "203.0.113.1/30" }],
+      "pos": { "x": 760, "y": 120 }
+    },
+    {
+      "id": "GOOGLE-DNS", "tipo": "servidor-internet", "rotulo": "dns.google (8.8.8.8)",
+      "interfaces": [{ "nome": "eth0", "mac": "02:00:00:88:88:88", "ip": "8.8.8.8/32" }],
+      "servicos": [{ "protocolo": "udp", "porta": 53, "nome": "dns" }, { "protocolo": "icmp", "nome": "ping" }],
+      "dns_registros": { "exemplo.com": "93.184.216.34" },
+      "pos": { "x": 920, "y": 60 }
+    }
+  ],
+  "links": [
+    { "a": "PC-ADM1:eth0", "b": "SW-ADM:1" },
+    { "a": "PC-ADM2:eth0", "b": "SW-ADM:2" },
+    { "a": "SW-ADM:8",     "b": "R1:eth0" },
+    { "a": "PC-FIN1:eth0", "b": "SW-FIN:1" },
+    { "a": "PC-FIN2:eth0", "b": "SW-FIN:2" },
+    { "a": "SW-FIN:8",     "b": "R1:eth1" },
+    { "a": "SRV-WEB:eth0", "b": "SW-SRV:1" },
+    { "a": "SRV-DNS:eth0", "b": "SW-SRV:2" },
+    { "a": "SW-SRV:8",     "b": "R1:eth2" },
+    { "a": "R1:wan0",      "b": "ISP:wan" },
+    { "a": "ISP:wan",      "b": "GOOGLE-DNS:eth0", "obs": "a nuvem representa todos os roteadores da internet" }
+  ]
+}
