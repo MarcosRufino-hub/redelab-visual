@@ -1,22 +1,121 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RedeLab Visual</title>
+  <link rel="stylesheet" href="./src/ui/estilo.css">
 </head>
 <body>
-  <!-- Ponto de partida. O OpenCode substitui este arquivo pela interface (src/ui/). -->
-  <h1>RedeLab Visual</h1>
-  <p>Esqueleto do projeto. A interface entra em <code>src/ui/</code>.</p>
-  <pre id="saida">carregando…</pre>
-  <script type="module">
-    import { simularFalso } from './src/contrato/passos-exemplo.js';
-    const topo = await (await fetch('./topologias/escritorio.json')).json();
-    const r = simularFalso(topo, { tipo: 'ping', origem: 'PC-ADM1', destino: '8.8.8.8' });
-    document.getElementById('saida').textContent =
-      `${topo.dispositivos.length} dispositivos, ${topo.links.length} links\n\n` +
-      r.passos.map(p => `${p.n}. [${p.dispositivo}] ${p.explicacao}`).join('\n');
-  </script>
+  <div class="app">
+    <header class="topo">
+      <div>
+        <p class="eyebrow">Laboratório visual de redes</p>
+        <h1>RedeLab Visual</h1>
+        <p class="sub">Monte o cenário, escolha um teste e veja o pacote andar.</p>
+      </div>
+      <div class="topo-meta">
+        <span id="nome-topologia" class="pill">Carregando…</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="painel mapa-painel">
+        <div class="painel-header">
+          <h2>Rede do escritório</h2>
+          <p class="muted">Arraste os dispositivos para organizar.</p>
+        </div>
+        <div id="mapa-wrap" class="mapa-wrap">
+          <svg id="mapa" viewBox="0 0 1040 620" role="img" aria-label="Topologia da rede"></svg>
+        </div>
+        <div class="legenda">
+          <span><i class="dot dot-pc"></i>PC</span>
+          <span><i class="dot dot-servidor"></i>Servidor</span>
+          <span><i class="dot dot-switch"></i>Switch</span>
+          <span><i class="dot dot-roteador"></i>Roteador</span>
+          <span><i class="dot dot-nuvem"></i>Nuvem</span>
+        </div>
+      </section>
+
+      <aside class="painel lateral">
+        <div class="painel-header">
+          <h2>Dispositivo</h2>
+          <p class="muted">Clique em um item no mapa.</p>
+        </div>
+        <div id="detalhes" class="detalhes">
+          <p class="vazio">Nenhum dispositivo selecionado.</p>
+        </div>
+      </aside>
+    </main>
+
+    <section class="painel controle-painel">
+      <div class="controle-grid">
+        <div>
+          <div class="painel-header">
+            <h2>Simular</h2>
+            <p class="muted">Escolha o que testar. Pense como um carteiro: quem envia, para onde?</p>
+          </div>
+          <form id="form-sim" class="form-sim">
+            <label>Tipo
+              <select id="tipo">
+                <option value="ping">ping (ICMP)</option>
+                <option value="http">http</option>
+                <option value="https">https</option>
+                <option value="ssh">ssh</option>
+                <option value="dns">dns</option>
+                <option value="dhcp">dhcp</option>
+              </select>
+            </label>
+            <label>Origem
+              <select id="origem"></select>
+            </label>
+            <label>Destino (IP ou nome)
+              <input id="destino" type="text" value="8.8.8.8" placeholder="ex.: 192.168.20.11">
+            </label>
+            <button type="submit" class="btn primario">Simular</button>
+          </form>
+          <p id="resumo" class="resumo" aria-live="polite"></p>
+        </div>
+
+        <div>
+          <div class="painel-header">
+            <h2>Animação</h2>
+            <p class="muted">Acompanhe o pacote passo a passo.</p>
+          </div>
+          <div class="player">
+            <button id="btn-prev" class="btn" type="button" title="Passo anterior">◀ Anterior</button>
+            <button id="btn-play" class="btn primario" type="button" title="Tocar/Pausar">▶ Tocar</button>
+            <button id="btn-next" class="btn" type="button" title="Próximo passo">Próximo ▶</button>
+            <label class="velocidade">Velocidade
+              <select id="velocidade">
+                <option value="1600">Lenta</option>
+                <option value="1000" selected>Normal</option>
+                <option value="500">Rápida</option>
+              </select>
+            </label>
+          </div>
+          <div class="passo-atual">
+            <div class="passo-contador"><span id="passo-num">0</span> / <span id="passo-total">0</span></div>
+            <div id="passo-texto" class="passo-texto">Rode uma simulação para ver os passos.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-wrap">
+        <div class="painel-header linha">
+          <h2>Linha do tempo</h2>
+          <p class="muted">Clique em um passo para pular até ele.</p>
+        </div>
+        <ol id="timeline" class="timeline"></ol>
+      </div>
+    </section>
+
+    <footer class="rodape">
+      <span>RedeLab Visual — uso educacional</span>
+      <span class="muted">Dica: "gateway" é a portaria do prédio — para sair da sua rede, você fala com ele.</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./src/ui/app.js"></script>
 </body>
 </html>
