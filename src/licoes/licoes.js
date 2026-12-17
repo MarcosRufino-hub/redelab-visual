@@ -2,6 +2,7 @@
  * Lições guiadas do RedeLab Visual (pt-BR, para iniciantes).
  * Cada lição traz um cenário válido para simular(topologia, pedido)
  * usando os dispositivos de topologias/escritorio.json.
+ * `cenariosExtras` (opcional) é uma lista de { rotulo, pedido } com outros testes do mesmo tema.
  */
 
 export const licoes = [
@@ -98,6 +99,9 @@ export const licoes = [
       origem: 'PC-FIN1',
       destino: '192.168.10.11',
     },
+    cenariosExtras: [
+      { rotulo: 'E se o TTL começar em 1?', pedido: { tipo: 'ping', origem: 'PC-FIN1', destino: '192.168.10.11', ttl: 1 } },
+    ],
     desafio:
       'Na tabela do R1 existe a rota padrão 0.0.0.0/0 (que casa com qualquer IP do mundo, saindo pela wan0) e a rota direta 192.168.10.0/24 (saindo pela eth0). Por que o ping para 192.168.10.11 não é mandado para a internet? E o que acontece com o TTL nesse salto?',
     resposta:
@@ -118,6 +122,9 @@ export const licoes = [
       origem: 'PC-ADM2',
       destino: '',
     },
+    cenariosExtras: [
+      { rotulo: 'DNS: qual é o IP de exemplo.com?', pedido: { tipo: 'dns', origem: 'PC-ADM1', destino: 'exemplo.com' } },
+    ],
     desafio:
       'Depois que o PC-ADM2 recebe via DHCP o IP, o gateway 192.168.10.1 e o DNS 192.168.30.53, o que acontece quando ele precisa descobrir o IP de exemplo.com, que não está cadastrado no SRV-DNS local?',
     resposta:
@@ -138,6 +145,9 @@ export const licoes = [
       origem: 'PC-ADM1',
       destino: '8.8.8.8',
     },
+    cenariosExtras: [
+      { rotulo: 'Da internet para dentro (encaminhamento de porta)', pedido: { tipo: 'https', origem: 'GOOGLE-DNS', destino: '203.0.113.2' } },
+    ],
     desafio:
       'Quando o ping do PC-ADM1 (192.168.10.11) chega ao servidor 8.8.8.8 (GOOGLE-DNS), qual IP de origem aparece no pacote? E como o R1 sabe devolver a resposta para o PC-ADM1 e não para o PC-FIN1?',
     resposta:

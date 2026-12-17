@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RedeLab Visual</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%231f7a6a'/%3E%3Cpath d='M4 8h8M8 4v8' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./src/ui/estilo.css">
 </head>
 <body>
@@ -25,6 +26,7 @@
           <h2>Rede do escritório</h2>
           <p class="muted">Arraste os dispositivos para organizar.</p>
         </div>
+        <p id="mapa-passo" class="mapa-passo"></p>
         <div id="mapa-wrap" class="mapa-wrap">
           <svg id="mapa" viewBox="0 0 1040 620" role="img" aria-label="Topologia da rede"></svg>
         </div>
@@ -38,12 +40,18 @@
       </section>
 
       <aside class="painel lateral">
-        <div class="painel-header">
-          <h2>Dispositivo</h2>
-          <p class="muted">Clique em um item no mapa.</p>
+        <div class="abas" role="tablist" aria-label="Painel lateral">
+          <button id="aba-dispositivo" class="aba" type="button" role="tab" aria-selected="true" aria-controls="painel-dispositivo">Dispositivo</button>
+          <button id="aba-licoes" class="aba" type="button" role="tab" aria-selected="false" aria-controls="painel-licoes">Lições</button>
         </div>
-        <div id="detalhes" class="detalhes">
-          <p class="vazio">Nenhum dispositivo selecionado.</p>
+        <div id="painel-dispositivo" class="aba-painel" role="tabpanel" aria-labelledby="aba-dispositivo">
+          <p class="muted">Clique em um item no mapa.</p>
+          <div id="detalhes" class="detalhes">
+            <p class="vazio">Nenhum dispositivo selecionado.</p>
+          </div>
+        </div>
+        <div id="painel-licoes" class="aba-painel" role="tabpanel" aria-labelledby="aba-licoes" hidden>
+          <div id="licoes"></div>
         </div>
       </aside>
     </main>
@@ -71,6 +79,9 @@
             </label>
             <label>Destino (IP ou nome)
               <input id="destino" type="text" value="8.8.8.8" placeholder="ex.: 192.168.20.11">
+            </label>
+            <label title="Cada roteador tira 1 do TTL. Se chegar a 0, o pacote é descartado.">TTL (opcional)
+              <input id="ttl" type="number" min="1" max="255" step="1" placeholder="64">
             </label>
             <button type="submit" class="btn primario">Simular</button>
           </form>

@@ -72,6 +72,11 @@ h2 { font-size: 1.05rem; }
 .painel-header h2 { margin-bottom: 2px; }
 .painel-header.linha { display: flex; align-items: baseline; gap: 12px; }
 /* Mapa */
+.mapa-passo {
+  min-height: 4.4em; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px;
+  background: #f7fafc; border: 1px solid #e3ebf3; font-size: 0.88rem; line-height: 1.45;
+}
+.mapa-passo b { color: var(--brand-2); }
 .mapa-painel { display: flex; flex-direction: column; min-width: 0; }
 .mapa-wrap {
   flex: 1; min-height: 520px; border: 1px solid #dbe6f1; border-radius: 10px;
@@ -94,7 +99,33 @@ h2 { font-size: 1.05rem; }
 .dot-nuvem { background: #dcecf9; border: 2px solid var(--nuvem); border-radius: 50%; }
 
 /* Lateral */
-.lateral { min-width: 0; overflow: auto; max-height: 700px; }
+.lateral { min-width: 0; display: flex; flex-direction: column; max-height: 780px; }
+.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.aba {
+  flex: 1; padding: 8px 10px; border: 0; border-bottom: 3px solid transparent; background: none;
+  color: var(--muted); font-weight: 700; font-size: 0.92rem; cursor: pointer;
+}
+.aba:hover { color: var(--ink); }
+.aba[aria-selected="true"] { color: var(--brand-2); border-bottom-color: var(--brand); }
+.aba-painel { flex: 1; min-height: 0; overflow: auto; padding-right: 6px; }
+.aba-painel > .muted { margin-bottom: 10px; }
+
+/* Lições */
+.licao-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; margin-bottom: 14px; }
+.licao-nav .btn { padding: 8px 10px; }
+.licao { display: flex; flex-direction: column; gap: 12px; font-size: 0.88rem; line-height: 1.5; }
+.licao-bloco h3 {
+  font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted); margin-bottom: 4px;
+}
+.licao-analogia, .licao-cenario, .licao-resposta, .licao-nuvem {
+  padding: 10px 12px; border-radius: 8px; border: 1px solid #e3ebf3; background: #f7fafc;
+}
+.licao-analogia { background: #fff9e8; border-color: #f0e2b8; }
+.licao-resposta { background: #eef8f2; border-color: #cfe8d8; }
+.licao-nuvem { background: #edf5fd; border-color: #cfe0f2; }
+.licao-cenario .btn { display: block; width: 100%; margin-top: 8px; text-align: left; }
+.licao-pedido { font-family: var(--mono); font-size: 0.8rem; overflow-wrap: anywhere; }
 .detalhes { font-size: 0.9rem; }
 .vazio { color: var(--muted); padding: 20px 4px; font-style: italic; }
 .det-nome { font-size: 1.1rem; font-weight: 700; margin-bottom: 2px; }
@@ -134,11 +165,11 @@ h2 { font-size: 1.05rem; }
 .form-sim label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 600; color: #44556a; }
 .form-sim label:nth-child(3) { grid-column: 1 / -1; }
 input, select, button { font: inherit; }
-input[type="text"], select {
+input[type="text"], input[type="number"], select {
   width: 100%; padding: 9px 10px; border: 1px solid #cfdbe7; border-radius: 8px;
   background: #fbfcfe; color: var(--ink); font-size: 0.88rem;
 }
-input[type="text"]:focus, select:focus {
+input[type="text"]:focus, input[type="number"]:focus, select:focus {
   outline: 2px solid #cfe7e2; border-color: #7fb8aa;
 }
 .btn {

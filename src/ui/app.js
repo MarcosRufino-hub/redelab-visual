@@ -1,7 +1,8 @@
 ﻿// RedeLab Visual - UI principal
-// Ponto único de troca do motor: quando src/engine/index.js existir, troque o import abaixo.
-import { simularFalso as simular } from '../contrato/passos-exemplo.js';
+// Ponto único de troca do motor de simulação.
+import { simular, validarTopologia } from '../engine/index.js';
 import { CAMADAS } from '../contrato/contrato.js';
+import { iniciarLicoes } from './licoes.js';
 
 const TOPO_URL = './topologias/escritorio.json';
 
@@ -47,6 +48,8 @@ async function carregarTopologia() {
   const resp = await fetch(TOPO_URL);
   if (!resp.ok) throw new Error('Não foi possível carregar a topologia.');
   const topo = await resp.json();
+  const problemas = validarTopologia(topo);
+  if (problemas.length) throw new Error('A topologia tem problemas: ' + problemas.join(' '));
   // garante pos
   topo.dispositivos.forEach((d, i) => {
     if (!d.pos) d.pos = { x: 120 + (i % 5) * 160, y: 100 + Math.floor(i / 5) * 140 };
@@ -56,7 +59,8 @@ async function carregarTopologia() {
 
 function popularOrigens() {
   const sel = $('origem');
-  const origens = state.topo.dispositivos.filter(d => d.tipo === 'pc');
+  // PCs e servidores iniciam pedidos (o da internet serve para testar o encaminhamento de porta)
+  const origens = state.topo.dispositivos.filter(d => ['pc', 'servidor', 'servidor-internet'].includes(d.tipo));
   sel.innerHTML = origens.map(d => `<option value="${esc(d.id)}">${esc(d.id)} — ${esc(d.rotulo || '')}</option>`).join('');
   // default útil
   const adm1 = origens.find(d => d.id === 'PC-ADM1');
@@ -229,7 +233,7 @@ function renderNode(d) {
   }
 
   anexarDrag(g, d);
-  g.addEventListener('click', (e) => { e.stopPropagation(); selecionarDispositivo(d.id); });
+  g.addEventListener('click', (e) => { e.stopPropagation(); selecionarDispositivo(d.id); abrirAba('dispositivo'); });
   return g;
 }
 // ---------- drag ----------
@@ -372,18 +376,43 @@ function renderDetalhes() {
     </div>` : ''}
   `;
 }
+// ---------- abas da lateral ----------
+function abrirAba(nome) {
+  for (const aba of ['dispositivo', 'licoes']) {
+    const ativa = aba === nome;
+    $(`aba-${aba}`).setAttribute('aria-selected', String(ativa));
+    $(`painel-${aba}`).hidden = !ativa;
+  }
+}
 // ---------- simulação ----------
 function lerPedido() {
-  return {
+  const pedido = {
     tipo: $('tipo').value,
     origem: $('origem').value,
     destino: $('destino').value.trim(),
   };
+  const ttl = $('ttl').value.trim();
+  if (ttl && pedido.tipo !== 'dhcp') pedido.ttl = Number(ttl); // vazio = padrão do motor (64)
+  return pedido;
 }
 
-function executarSimulacao() {
+/** Coloca o pedido no formulário, para a pessoa ver e poder mexer nele. */
+function preencherFormulario(pedido) {
+  $('tipo').value = pedido.tipo;
+  $('origem').value = pedido.origem;
+  $('destino').value = pedido.destino || '';
+  $('ttl').value = pedido.ttl ?? '';
+  toggleDestino();
+}
+
+function rodarPedido(pedido) {
+  executarSimulacao(pedido);
+  state.passoIndex = -1; // tocar() avança um: assim começa no passo 1
+  tocar();
+}
+
+function executarSimulacao(pedido) {
   pararAnimacao();
-  const pedido = lerPedido();
   let resultado;
   try {
     resultado = simular(state.topo, pedido);
@@ -402,7 +431,7 @@ function renderResumo() {
   const el = $('resumo');
   const r = state.resultado;
   if (!r) { el.textContent = ''; el.className = 'resumo'; return; }
-  el.textContent = r.resumo || (r.ok ? 'Concluído.' : 'Falhou.');
+  el.textContent = [r.resumo || (r.ok ? 'Concluído.' : 'Falhou.'), r.erro].filter(Boolean).join(' ');
   el.className = 'resumo ' + (r.ok ? 'ok' : 'err');
 }
 
@@ -410,6 +439,7 @@ function toggleDestino() {
   const isDhcp = $('tipo').value === 'dhcp';
   const dest = $('destino');
   dest.disabled = isDhcp;
+  $('ttl').disabled = isDhcp;
   dest.placeholder = isDhcp ? '(DHCP não precisa de destino)' : 'ex.: 192.168.20.11';
   if (isDhcp) dest.value = '';
   else if (!dest.value) dest.value = '8.8.8.8';
@@ -456,23 +486,33 @@ function atualizarTimelineAtiva() {
     li.classList.toggle('passou', idx < state.passoIndex);
   });
   const ativo = ol.querySelector('.tl-item.ativo');
-  if (ativo) ativo.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (ativo) {
+    // rola só a lista; scrollIntoView rolaria a página e tiraria o mapa da tela
+    const a = ativo.getBoundingClientRect();
+    const l = ol.getBoundingClientRect();
+    if (a.top < l.top) ol.scrollTop -= l.top - a.top;
+    else if (a.bottom > l.bottom) ol.scrollTop += a.bottom - l.bottom;
+  }
 }
 
 function renderPassoAtual() {
   const passos = (state.resultado && state.resultado.passos) || [];
   const el = $('passo-texto');
   const num = $('passo-num');
+  const legenda = $('mapa-passo');
   if (!passos.length || state.passoIndex < 0) {
     num.textContent = '0';
     el.textContent = 'Rode uma simulação para ver os passos.';
+    legenda.textContent = (state.resultado && state.resultado.resumo) || el.textContent;
     return;
   }
   const p = passos[state.passoIndex];
   num.textContent = String(state.passoIndex + 1);
   const camadaNome = CAMADAS[p.camada] || `Camada ${p.camada || '?'}`;
-  const rota = (p.de && p.para) ? ` · ${p.de} → ${p.para}` : '';
+  const destinos = destinosDoPasso(p);
+  const rota = destinos.length ? ` · ${p.de} → ${destinos.join(', ')}` : '';
   el.innerHTML = `<span class="passo-meta">[${esc(p.dispositivo || '?')}] ${esc(camadaNome)} · ${esc(p.evento || '')}${esc(rota)}</span>${esc(p.explicacao || '')}`;
+  legenda.innerHTML = `<b>${state.passoIndex + 1}/${passos.length} · ${esc(p.dispositivo || '?')}</b> ${esc(p.explicacao || '')}`;
 }
 // ---------- animação no mapa ----------
 function atualizarAnimacaoNoMapa() {
@@ -493,14 +533,30 @@ function atualizarAnimacaoNoMapa() {
   if (node) node.classList.add('ativo');
 
   // destaca link de/para
-  if (p.de && p.para) {
+  for (const para of destinosDoPasso(p)) {
     svg.querySelectorAll('.link-linha').forEach(l => {
       const a = l.getAttribute('data-a');
       const b = l.getAttribute('data-b');
-      if ((a === p.de && b === p.para) || (a === p.para && b === p.de)) l.classList.add('ativo');
+      if ((a === p.de && b === para) || (a === para && b === p.de)) l.classList.add('ativo');
     });
-    desenharPacote(p.de, p.para);
+    desenharPacote(p.de, para);
   }
+}
+
+/** Para onde o pacote anda neste passo. Quando o switch inunda, sai uma cópia por porta, menos a de entrada. */
+function destinosDoPasso(p) {
+  if (!p.de) return [];
+  if (p.evento !== 'switch-inunda') return p.para ? [p.para] : [];
+  // o switch acabou de anotar a porta de entrada: é a do MAC de origem
+  const linha = ((p.tabela && p.tabela.linhas) || []).find(l => p.pacote && l.mac === p.pacote.srcMAC);
+  const entrada = linha ? String(linha.porta) : '';
+  return state.topo.links.flatMap(link => {
+    const a = endpointParts(link.a);
+    const b = endpointParts(link.b);
+    if (a.id === p.de && a.porta !== entrada) return [b.id];
+    if (b.id === p.de && b.porta !== entrada) return [a.id];
+    return [];
+  });
 }
 
 function desenharPacote(deId, paraId) {
@@ -601,9 +657,10 @@ function togglePlay() {
 function bindEventos() {
   $('form-sim').addEventListener('submit', (e) => {
     e.preventDefault();
-    executarSimulacao();
-    tocar();
+    rodarPedido(lerPedido());
   });
+  $('aba-dispositivo').addEventListener('click', () => abrirAba('dispositivo'));
+  $('aba-licoes').addEventListener('click', () => abrirAba('licoes'));
   $('btn-play').addEventListener('click', togglePlay);
   $('btn-next').addEventListener('click', () => { pararAnimacao(); proximoPasso(); });
   $('btn-prev').addEventListener('click', () => { pararAnimacao(); passoAnterior(); });
@@ -627,7 +684,7 @@ async function init() {
     state.topo = await carregarTopologia();
   } catch (err) {
     $('nome-topologia').textContent = 'Erro ao carregar';
-    $('resumo').textContent = 'Não consegui carregar topologias/escritorio.json. Abra com um servidor local (python3 -m http.server 8000).';
+    $('resumo').textContent = `Não consegui carregar topologias/escritorio.json. ${err.message} Abra com um servidor local (python3 -m http.server 8000).`;
     $('resumo').className = 'resumo err';
     console.error(err);
     return;
@@ -642,8 +699,13 @@ async function init() {
   // seleciona um dispositivo inicial
   selecionarDispositivo('R1');
 
+  iniciarLicoes($('licoes'), (pedido) => {
+    preencherFormulario(pedido);
+    rodarPedido(pedido);
+  });
+
   // simulação inicial para a UI já mostrar algo
-  executarSimulacao();
+  executarSimulacao(lerPedido());
 }
 
 init();

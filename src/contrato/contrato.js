@@ -12,6 +12,7 @@
  *   destino: IP ou nome, ex.: '192.168.30.10', 'web.escritorio.local', '8.8.8.8'
  *            (ignorado em 'dhcp')
  *   porta?:  número (padrão: 443 https, 80 http, 22 ssh, 53 dns)
+ *   ttl?:    1 a 255 (padrão: 64); com 1, o pacote morre no primeiro roteador
  * }
  *
  * Resultado = {
